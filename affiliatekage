@@ -164,6 +164,18 @@ case "$1" in
     status)
         check_status
         ;;
+    download-model)
+        "${PROJECT_DIR}/scripts/download_model.sh"
+        ;;
+    comfyui)
+        echo -e "${BLUE}Starting ComfyUI standalone server on http://127.0.0.1:8188...${NC}"
+        cd "$HOME/comfyui/ComfyUI"
+        source venv/bin/activate
+        exec python main.py --listen 127.0.0.1 --port 8188
+        ;;
+    login)
+        "${VENV_PYTHON}" "${PROJECT_DIR}/scripts/login_cms.py"
+        ;;
     *)
         echo -e "${GREEN}AffiliateKage (影) CLI Controller${NC}"
         echo ""
@@ -174,6 +186,9 @@ case "$1" in
         echo "  start --clear-state  Clear saved state and start a fresh article session"
         echo "  stop                 Stop all background scraper and pipeline processes"
         echo "  status               Show health and running status of all services"
+        echo "  login                Authenticate with Ejiroinspire CMS and save API token"
+        echo "  download-model       Download default SDXL checkpoint (Juggernaut XL Ragnarok)"
+        echo "  comfyui              Start ComfyUI server in foreground (http://127.0.0.1:8188)"
         echo ""
         exit 1
         ;;

@@ -131,16 +131,17 @@ class ContentSanitizer:
         if entity.get("is_physical") is False:
             return True
 
-        category_lower = category.lower().strip()
-        if category_lower in self.NON_PHYSICAL_CATEGORIES:
-            return True
-
-        etype = entity.get("type", "").lower().strip()
-        if etype in {"software", "service", "company", "app", "website", "publisher"}:
-            return True
-
         name = entity.get("name", "").lower().strip()
         if not name:
+            return True
+
+        # If explicitly marked as physical product, trust it unless it's a known digital brand
+        etype = entity.get("type", "").lower().strip()
+        if entity.get("is_physical") is True or etype in {"product", "physical_product", "hardware", "device", "gear"}:
+            if name not in self.KNOWN_DIGITAL_SERVICES:
+                return False
+
+        if etype in {"software", "service", "company", "app", "website", "publisher"}:
             return True
 
         if name in self.KNOWN_DIGITAL_SERVICES:
@@ -148,6 +149,20 @@ class ContentSanitizer:
 
         name_words = set(re.findall(r'\b[a-z]+\b', name))
         if name_words & self.DIGITAL_KEYWORDS:
+            return True
+
+        # Strictly pure software / digital categories
+        pure_digital_categories = {
+            "web services",
+            "digital security",
+            "creative software",
+            "productivity software",
+            "ai tools",
+            "personal finance",
+            "saving money",
+        }
+        category_lower = category.lower().strip()
+        if category_lower in pure_digital_categories and not entity.get("is_physical"):
             return True
 
         return False
@@ -311,7 +326,7 @@ class ContentSanitizer:
         product_urls: dict = None,
         category: str = ""
     ) -> str:
-        """Inject styled visual product highlight cards under top product H3 sections."""
+        """Inject styled visual product highlight cards under top product H3/H2 sections, or with smart fallback."""
         if not entities:
             return content
 
@@ -330,22 +345,54 @@ class ContentSanitizer:
         lines = content.split('\n')
         new_lines = []
         card_count = 0
+        used_products = set()
         used_images = set()
 
-        for line in lines:
+        def _is_product_match(pname: str, text: str) -> bool:
+            p_lower = pname.lower().strip()
+            t_lower = text.lower().strip()
+            if p_lower in t_lower:
+                return True
+            p_words = [w for w in re.findall(r'\b[a-z0-9]+\b', p_lower) if len(w) >= 3 and w not in {"the", "and", "for", "with", "best", "pro", "plus", "edition"}]
+            if len(p_words) >= 2:
+                matched_words = [w for w in p_words if w in t_lower]
+                if len(matched_words) >= max(2, int(len(p_words) * 0.6)):
+                    return True
+            return False
+
+        for i, line in enumerate(lines):
             new_lines.append(line)
             stripped = line.strip()
 
-            # Detect H3 product headings like "### 1. Apple Watch SE" or "### Garmin Forerunner 245"
-            if stripped.startswith('###'):
+            # Detect H2 or H3 product headings
+            if stripped.startswith('### ') or stripped.startswith('## '):
+                heading_lower = stripped.lower()
+                if any(k in heading_lower for k in ["faq", "frequently", "verdict", "mistake", "why trust", "how we test", "author", "disclosure"]):
+                    continue
+
                 matched_product = None
                 for pe in product_entities:
                     pname = pe["name"]
-                    if pname.lower() in stripped.lower():
+                    if pname in used_products:
+                        continue
+                    if _is_product_match(pname, stripped):
                         matched_product = pname
                         break
 
+                # If heading didn't contain product name, check following paragraph line
+                if not matched_product and i + 1 < len(lines):
+                    next_para = lines[i + 1].strip()
+                    if next_para and not next_para.startswith('#'):
+                        for pe in product_entities:
+                            pname = pe["name"]
+                            if pname in used_products:
+                                continue
+                            if _is_product_match(pname, next_para):
+                                matched_product = pname
+                                break
+
                 if matched_product:
+                    used_products.add(matched_product)
                     if card_count == 0:
                         badge = "Top Pick"
                         sub_badge = "⭐ Editor's Choice"
@@ -376,6 +423,59 @@ class ContentSanitizer:
                     new_lines.append(card_html)
                     new_lines.append("")
                     card_count += 1
+
+        # Fallback: If no heading matched (card_count == 0), inject top product cards
+        if card_count == 0 and product_entities:
+            fallback_cards = []
+            for idx, pe in enumerate(product_entities[:3]):
+                pname = pe["name"]
+                if idx == 0:
+                    badge = "Top Pick"
+                    sub_badge = "⭐ Editor's Choice"
+                elif idx == 1:
+                    badge = "Best Value"
+                    sub_badge = "⚡ Great Value"
+                else:
+                    badge = "Recommended"
+                    sub_badge = "✓ Verified Pick"
+
+                img_url = product_images.get(pname, "")
+                direct_url = product_urls.get(pname, "")
+
+                card_html = self._render_product_card(
+                    product_name=pname,
+                    badge=badge,
+                    sub_badge=sub_badge,
+                    image_url=img_url,
+                    direct_url=direct_url,
+                    affiliate_tag=self.affiliate_tag
+                )
+                fallback_cards.append(card_html)
+
+            inserted = False
+            final_lines = []
+            for line in new_lines:
+                final_lines.append(line)
+                stripped = line.strip()
+                if not inserted and (
+                    stripped.startswith('## Top Contender') or
+                    stripped.startswith('## At A Glance') or
+                    stripped.startswith('## Best') or
+                    stripped.startswith('## The Foundation') or
+                    stripped.startswith('## Winner') or
+                    stripped.startswith('## Our Top') or
+                    (stripped.startswith('## ') and not any(k in stripped.lower() for k in ["faq", "trust", "methodology", "verdict"]))
+                ):
+                    for card in fallback_cards:
+                        final_lines.append("")
+                        final_lines.append(card)
+                        final_lines.append("")
+                    inserted = True
+
+            if not inserted:
+                final_lines = fallback_cards + [""] + new_lines
+
+            return '\n'.join(final_lines)
 
         return '\n'.join(new_lines)
 
@@ -413,7 +513,7 @@ class ContentSanitizer:
         card = f'''<div class="product-highlight-card" style="border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px 22px; margin: 20px 0; background-color: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: row; flex-wrap: wrap; gap: 20px; align-items: center;">{image_html}
   <div style="flex: 1; min-width: 240px;">
     <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
-      <span style="background-color: {badge_bg}; color: {badge_color}; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;">{badge}</span>
+      <span style="background-color: {badge_bg}; color: {badge_color}; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em;">{badge}</span>
       <span style="color: #64748b; font-weight: 600; font-size: 0.8rem;">{sub_badge}</span>
     </div>
     <div style="margin-top: 10px;">

@@ -252,7 +252,9 @@ class InternalLinkInjector:
                     continue
                 target_phrase = placement.get("target_phrase", "").strip()
                 slug = placement.get("slug", "").strip()
-                anchor_text = placement.get("anchor_text", "").strip() or target_phrase
+                # Crucial: NEVER overwrite existing sentence words with disparate titles or CTAs.
+                # The anchor text MUST be the exact verbatim phrase already in the text.
+                anchor_text = target_phrase
 
                 if not target_phrase or not slug or slug not in valid_slugs:
                     continue
@@ -311,8 +313,18 @@ class InternalLinkInjector:
                 if '](' in between and ')' not in between:
                     continue
 
-            # Replace this single line
-            lines[i] = line[:idx] + link_md + line[end_idx:]
+            # Replace this single line with natural link formatting
+            replaced_line = line[:idx] + link_md + line[end_idx:]
+            # Clean up awkward spaces before trailing punctuation: e.g. "](url) ." -> "](url)."
+            replaced_line = re.sub(r'(\]\([^\)]+\))\s+([.,;:!?])', r'\1\2', replaced_line)
+            # Clean up potential duplicated words immediately following link
+            words = target_phrase.split()
+            if words:
+                last_word = words[-1]
+                dup_pat = re.compile(rf'(\]\([^\)]+\))\s+{re.escape(last_word)}\b', re.IGNORECASE)
+                replaced_line = dup_pat.sub(r'\1', replaced_line)
+
+            lines[i] = replaced_line
             return '\n'.join(lines), True
 
         return content, False

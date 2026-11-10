@@ -15,68 +15,30 @@ class TopicGenerator:
     # The LLM never sees this whole structure — only the one category/product
     # we already picked for it.
     CATEGORIES: Dict[str, List[str]] = {
-        # -- Tech / gadgets --------------------------------------------------
-        "Smartphones": ["Budget Android Phones", "Foldable Phones", "Camera Phones", "Rugged Phones"],
-        "Laptops": ["Ultrabooks", "Gaming Laptops", "2-in-1 Convertibles", "Chromebooks"],
+        # ── Pillar 1: Modern Tech & Audio ───────────────────────────────────
+        "Laptops": ["Ultrabooks", "Gaming Laptops", "2-in-1 Convertibles", "Budget Laptops"],
         "Monitors": ["Ultrawide Monitors", "4K Monitors", "Portable Monitors", "Curved Gaming Monitors"],
-        "PC Components": ["Graphics Cards", "Power Supplies", "CPU Coolers", "PC Cases"],
         "Mechanical Keyboards": ["Hot-Swappable Keyboards", "Compact 60% Keyboards", "Wireless Mechanical Keyboards"],
-        "Gaming Mice": ["Wireless Gaming Mice", "Lightweight Gaming Mice", "Ergonomic Gaming Mice"],
-        "Webcams": ["4K Webcams", "Streaming Webcams", "Budget Webcams"],
-        "Microphones": ["USB Streaming Mics", "XLR Podcast Mics", "Lavalier Mics"],
-        "Headphones": ["Noise Cancelling Headphones", "Open-Back Headphones", "Gaming Headsets"],
-        "Earbuds": ["True Wireless Earbuds", "Sport Earbuds", "Budget Earbuds"],
-        "Bluetooth Speakers": ["Portable Bluetooth Speakers", "Waterproof Speakers", "Party Speakers"],
-        "TVs": ["Budget 4K TVs", "OLED TVs", "Mini-LED TVs"],
-        "Projectors": ["Home Theater Projectors", "Portable Projectors", "Short-Throw Projectors"],
-        "Streaming Devices": ["Streaming Sticks", "Streaming Boxes", "Media Servers"],
-        "Networking": ["WiFi Routers", "Mesh WiFi Systems", "Network Switches", "Access Points"],
-        "NAS": ["Home NAS Devices", "Small Business NAS", "NAS Hard Drives"],
-        "Printers": ["Home Office Printers", "Photo Printers", "Label Printers"],
-        "Smart Home": ["Smart Plugs", "Smart Thermostats", "Smart Lighting Kits"],
-        "Home Security": ["Security Cameras", "Video Doorbells", "Smart Locks"],
-        "Wearables": ["Fitness Trackers", "Smartwatches", "Sleep Trackers"],
-        "Web Services": ["Web Hosting Plans", "VPN Services", "Domain Registrars"],
-        "Digital Security": ["Password Managers", "Antivirus Software", "Cloud Backup Services"],
-        "Creative Software": ["Video Editing Software", "Photo Editing Software", "Screen Recording Software"],
-        "Productivity Software": ["Note-Taking Apps", "Project Management Tools", "Email Marketing Software"],
-        "AI Tools": ["AI Writing Assistants", "AI Image Generators", "AI Transcription Tools"],
-        "Musical Gear": ["Audio Interfaces", "MIDI Keyboards", "Studio Monitors"],
+        "Gaming Mice": ["Wireless Gaming Mice", "Lightweight Gaming Mice", "Ergonomic Vertical Mice"],
+        "Webcams": ["4K Webcams", "Streaming Webcams", "Budget Webcams with Microphone"],
+        "Microphones": ["USB Streaming Mics", "Podcast Mics", "Wireless Lavalier Mics"],
+        "Headphones": ["Noise Cancelling Headphones", "Wireless Over-Ear Headphones", "Gaming Headsets"],
+        "Earbuds": ["True Wireless Earbuds", "Active Noise Cancelling Earbuds", "Budget Wireless Earbuds"],
+        "Bluetooth Speakers": ["Portable Bluetooth Speakers", "Waterproof Bluetooth Speakers", "Desktop Computer Speakers"],
+        "Power & Charging": ["GaN Fast Chargers", "High-Capacity Power Banks", "Wireless 3-in-1 Charging Stations"],
 
-        # -- Home / kitchen ---------------------------------------------------
-        "Office Furniture": ["Ergonomic Office Chairs", "Standing Desks", "Monitor Arms"],
-        "Coffee": ["Espresso Machines", "Drip Coffee Makers", "Coffee Grinders", "Pod Coffee Machines"],
-        "Kitchen Appliances": ["Air Fryers", "Blenders", "Stand Mixers", "Toaster Ovens"],
-        "Home Cleaning": ["Robot Vacuums", "Cordless Vacuums", "Steam Mops"],
-        "Home & Garden": ["Raised Garden Beds", "Indoor Plant Kits", "Patio Furniture", "Grills"],
+        # ── Pillar 2: Workspace & Desk Setup ────────────────────────────────
+        "Office Furniture": ["Ergonomic Office Chairs", "Electric Standing Desks", "Dual Monitor Arms", "Ergonomic Footrests"],
+        "Desk Accessories": ["Desk Mats & Pads", "Under-Desk Cable Management", "Laptop Stands", "Desk Drawer Organizers"],
+        "Desk Lighting": ["Monitor Light Bars", "LED Desk Lamps", "ScreenBar Work Lights"],
 
-        # -- Personal care / wearable ------------------------------------------
-        "Recovery Tools": ["Massage Guns", "Foam Rollers", "Compression Boots"],
-        "Personal Care": ["Electric Toothbrushes", "Hair Dryers", "Electric Shavers"],
-        "Baby Tech": ["Baby Monitors", "Smart Baby Scales", "White Noise Machines"],
-
-        # -- Outdoors / travel / auto -------------------------------------------
-        "Car Accessories": ["Dash Cams", "Jump Starters", "Car Phone Mounts"],
-        "Outdoor Gear": ["Roof Cargo Boxes", "Camping Tents", "Hiking Backpacks", "Camping Stoves"],
-        "Cycling": ["Indoor Bike Trainers", "Bike Computers", "Commuter Bikes"],
-        "Travel": ["Carry-On Luggage", "Travel Backpacks", "Packing Cubes", "Portable Chargers for Travel"],
-        "Solo & Group Travel": ["Solo Travel Planning", "Group Trip Itineraries", "Budget Travel Destinations"],
-
-        # -- Money / career -------------------------------------------------
-        "Personal Finance": ["Budgeting Apps", "High-Yield Savings Accounts", "Investing Apps for Beginners"],
-        "Saving Money": ["Meal Planning to Save Money", "Cash-Back Apps", "Subscription Audit Tools"],
-        "Remote Work": ["Home Office Setups for Remote Work", "Remote Team Collaboration Tools", "Coworking Alternatives"],
-        "Career & Productivity": ["Resume Builder Tools", "Time-Tracking Apps", "Freelance Invoicing Software"],
-
-        # -- Food / health / lifestyle ---------------------------------------
-        "Food & Nutrition": ["Meal Kit Delivery Services", "Healthy Snack Subscription Boxes", "Meal Prep Containers"],
-        "Fitness & Wellness": ["Home Gym Equipment", "Yoga Mats", "Resistance Bands"],
-        "Minimalism & Lifestyle": ["Minimalist Home Organization", "Capsule Wardrobe Essentials", "Decluttering Tools"],
-        "Productivity & Habits": ["Habit Tracking Apps", "Planner and Journal Systems", "Focus and Deep Work Tools"],
-
-        # -- Family / pets / learning -----------------------------------------
-        "Pets": ["Automatic Pet Feeders", "Dog GPS Trackers", "Pet Grooming Kits"],
-        "Education & Learning": ["Online Course Platforms", "Language Learning Apps", "Kids' Educational Tablets"],
+        # ── Pillar 3: Smart Home & Modern Living ────────────────────────────
+        "Smart Home": ["Smart Plugs", "Smart Thermostats", "Smart Lighting Kits", "Smart Locks"],
+        "Home Security": ["Wireless Security Cameras", "Video Doorbells", "Indoor Security Cameras"],
+        "Home Cleaning": ["Robot Vacuums", "Cordless Stick Vacuums", "Steam Mops"],
+        "Kitchen Appliances": ["Air Fryers", "High-Speed Blenders", "Electric Kettles", "Compact Food Processors"],
+        "Coffee": ["Espresso Machines", "Conical Burr Coffee Grinders", "Drip Coffee Makers", "Cold Brew Makers"],
+        "Home Organization": ["Decluttering Tools", "Modular Storage Bins", "Vacuum Storage Bags", "Closet Organizers"],
     }
 
     FORMATS = [
@@ -93,8 +55,8 @@ class TopicGenerator:
     VALID_TYPES = {f.lower() for f in FORMATS}
 
     # Number of least-recently-used categories to sample from for each post.
-    # Expanded to 16 to guarantee broader candidate pool and avoid starvation loops.
-    LRU_CATEGORY_POOL_SIZE = 16
+    # Scaled to 8 for cohesive rotation across focused categories.
+    LRU_CATEGORY_POOL_SIZE = 8
 
     def __init__(
         self,
@@ -520,13 +482,20 @@ Return ONLY valid JSON in this exact shape:
                     prompt=prompt,
                     format="json",
                     options={
-                        "temperature": 1.0,
-                        "top_p": 0.95,
-                        "repeat_penalty": 1.2,
+                        "temperature": 0.4,
+                        "top_p": 0.9,
                     },
                 )
 
                 topic = extract_json(response["response"])
+
+                # Auto-fill pre-selected Python fields if model omitted them
+                if not topic.get("type") or str(topic.get("type", "")).strip().lower() not in self.VALID_TYPES:
+                    topic["type"] = article_type
+                if not topic.get("category"):
+                    topic["category"] = category
+                if not topic.get("primary_keyword") and trending_keywords:
+                    topic["primary_keyword"] = trending_keywords[0]
 
                 required = ["type", "title", "category", "primary_keyword", "secondary_keywords"]
                 for field in required:

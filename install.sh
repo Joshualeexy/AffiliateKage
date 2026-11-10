@@ -128,8 +128,42 @@ else
 fi
 cd "$PROJECT_DIR"
 
-# ── 5. Setup Configuration & Environment ──────────────────────────────────────
-log_info "Step 5/6: Configuring environment..."
+# ── 5. Setup ComfyUI Image Generator ───────────────────────────────────────────
+log_info "Step 5/7: Setting up ComfyUI (Local SDXL Image Generator)..."
+
+COMFY_DIR="$HOME/comfyui/ComfyUI"
+if [ ! -d "$COMFY_DIR" ]; then
+    log_info "Cloning ComfyUI into $COMFY_DIR..."
+    mkdir -p "$HOME/comfyui"
+    curl -L --retry 5 -C - -o /tmp/comfyui.tar.gz https://github.com/Comfy-Org/ComfyUI/archive/refs/heads/master.tar.gz
+    mkdir -p "$COMFY_DIR"
+    tar -xzf /tmp/comfyui.tar.gz --strip-components=1 -C "$COMFY_DIR"
+fi
+
+if [ ! -d "$COMFY_DIR/venv" ]; then
+    log_info "Creating Python virtual environment for ComfyUI..."
+    python3 -m venv "$COMFY_DIR/venv"
+    source "$COMFY_DIR/venv/bin/activate"
+    pip install --upgrade pip -q
+    log_info "Installing PyTorch with CUDA acceleration..."
+    pip install torch torchvision torchaudio -q
+    log_info "Installing ComfyUI requirements..."
+    pip install -r "$COMFY_DIR/requirements.txt" -q
+    deactivate
+fi
+
+if [ -f "$COMFY_DIR/venv/bin/python3" ]; then
+    CUDA_CHECK=$("$COMFY_DIR/venv/bin/python3" -c "import torch; print(torch.cuda.is_available())" 2>/dev/null || echo "False")
+    if [ "$CUDA_CHECK" = "True" ]; then
+        DEVICE_NAME=$("$COMFY_DIR/venv/bin/python3" -c "import torch; print(torch.cuda.get_device_name(0))" 2>/dev/null || echo "GPU")
+        log_success "ComfyUI ready with CUDA acceleration ($DEVICE_NAME)."
+    else
+        log_warn "ComfyUI ready (CPU mode - CUDA device not detected)."
+    fi
+fi
+
+# ── 6. Setup Configuration & Environment ──────────────────────────────────────
+log_info "Step 6/7: Configuring environment..."
 
 if [ ! -f ".env" ]; then
     cp .env.example .env
@@ -139,10 +173,11 @@ else
     log_info ".env already exists. Preserving your existing configuration."
 fi
 
-# ── 6. Setup Global CLI Commands ──────────────────────────────────────────────
-log_info "Step 6/6: Installing global CLI commands ('affiliatekage' & 'ejiroinspire')..."
+# ── 7. Setup Global CLI Commands ──────────────────────────────────────────────
+log_info "Step 7/7: Installing global CLI commands ('affiliatekage' & 'ejiroinspire')..."
 
 chmod +x "${PROJECT_DIR}/ejiroinspire"
+chmod +x "${PROJECT_DIR}/affiliatekage"
 
 INSTALL_GLOBAL=false
 if [ -d "$HOME/.local/bin" ]; then

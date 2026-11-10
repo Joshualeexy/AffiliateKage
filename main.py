@@ -28,6 +28,7 @@ from services.comfy import ComfyClient
 from services.markdown import to_html
 from services.image_fetcher import ImageFetcher
 from services.terminal_ui import ui
+from services.scraper_service import scraper_service
 from config import OLLAMA_MODEL, IMAGE_PROVIDER, AMAZON_AFFILIATE_TAG
 
 STATE_PATH = Path("pipeline_state.json")
@@ -367,6 +368,9 @@ def main(clear_saved_state: bool = False):
         print("Clearing saved pipeline state before starting.")
         clear_state()
 
+    # Automatically start stealth scraper microservice on startup
+    scraper_service.start()
+
     try:
         api = ApiClient()
         image_generator = ImageGenerator()
@@ -418,9 +422,17 @@ def main(clear_saved_state: bool = False):
             print("Sleeping before next session...")
             time.sleep(10)
             
+    except KeyboardInterrupt:
+        print("\nStopping automation...")
+        state = load_state() or {}
+        state["status"] = "interrupted"
+        save_state(state)
     except Exception as e:
         print(f"Pipeline error: {e}")
         raise
+    finally:
+        # Automatically shut down scraper microservice on close
+        scraper_service.stop()
 
 
 if __name__ == "__main__":

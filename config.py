@@ -4,7 +4,7 @@ load_dotenv()
 
 # LLM Configuration (Universal: Ollama, OpenRouter, OpenAI, DeepSeek, Groq)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-LLM_MODEL = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL", "qwen3-coder:30b")
+LLM_MODEL = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL", "qwen3.5:35b")
 OLLAMA_MODEL = LLM_MODEL  # Backwards compatibility
 
 # Headless CMS / Admin REST API

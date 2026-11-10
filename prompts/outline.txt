@@ -55,6 +55,7 @@ General rules:
 - Every outline must end with a definitive wrap-up/verdict section, but NEVER use the exact words "Conclusion", "Final Thoughts", or "Summary" as the heading. Be creative.
 - Structure the outline so the final article will be 1800-3000 words.
 - Use H2 for major sections and H3 for subsections.
+- CRITICAL HEADING DISCIPLINE: Strictly limit the outline to 6-9 major H2 sections total. Every top-level section MUST be level 2 (H2). Do NOT create H3 subsections under every single section; use at most 1-2 H3 subsections only when strictly necessary.
 
 Return ONLY valid JSON:
 

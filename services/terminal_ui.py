@@ -47,7 +47,7 @@ class TerminalUI:
             api_url = os.getenv("API_URL", "")
             target = urlparse(api_url).netloc.replace("api.", "") or "ejiroinspire.com"
 
-        model = model or os.getenv("OLLAMA_MODEL", "qwen3-coder:30b")
+        model = model or os.getenv("OLLAMA_MODEL", "qwen3.5:35b")
         images = images or os.getenv("IMAGE_PROVIDER", "comfyui").upper()
 
         inner_width = 39

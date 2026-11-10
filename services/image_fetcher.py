@@ -52,6 +52,15 @@ class ImageFetcher:
         target_entities = product_entities[:max_items]
         used_urls: set[str] = set()
 
+        # Ensure scraper microservice is running if using default local URL
+        if "127.0.0.1:4000" in SCRAPER_API_URL or "localhost:4000" in SCRAPER_API_URL:
+            try:
+                from services.scraper_service import scraper_service
+                if not scraper_service.is_running():
+                    scraper_service.start()
+            except Exception as e:
+                logger.debug("Failed to auto-start scraper service: %s", e)
+
         for entity in target_entities:
             name = entity["name"].strip()
             img_url = None
