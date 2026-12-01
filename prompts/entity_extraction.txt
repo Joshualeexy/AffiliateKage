@@ -1,9 +1,14 @@
-Extract key entities from the following article content.
+Extract key entities from the following article content that represent the PRIMARY PRODUCTS, BRANDS, OR SOFTWARE BEING REVIEWED OR RECOMMENDED.
+
+CRITICAL EXCLUSIONS:
+- DO NOT extract benchmark targets, host devices, or compatibility examples mentioned in passing (e.g. if the article is about Power Banks and mentions 'charges an iPhone 16 or MacBook Pro', do NOT extract iPhone 16 or MacBook Pro).
+- DO NOT extract ports, operating systems, test tools, or generic accessories (e.g. USB-C, MagSafe, iOS, Windows).
+- ONLY extract items that are actual contenders or recommendations within the specific product category of this article.
 
 For each entity, carefully determine whether it is a tangible physical hardware item, a software application / digital service, a brand, or a company:
 
 Classification types:
-- "physical_product": Tangible physical hardware, consumer electronics, home gear, or physical goods (e.g. "Sony WH-1000XM5", "Dell XPS 13", "Kasa Smart Plug", "Logitech MX Master 3S", "Bellroy Packing Cubes")
+- "physical_product": Tangible physical hardware, consumer electronics, home gear, or physical goods being recommended (e.g. "Sony WH-1000XM5", "Dell XPS 13", "Kasa Smart Plug", "Logitech MX Master 3S", "Bellroy Packing Cubes")
 - "software_app": Digital applications, software tools, SaaS platforms, web services, mobile apps, domain registrars, online tools, or websites (e.g. "Monarch Money", "YNAB", "Copilot", "Namecheap", "GoDaddy", "Resume Builder.com", "Notion", "Eat This Much")
 - "brand": Manufacturer or hardware brand (e.g. "Apple", "Sony", "Logitech", "Anker")
 - "company": Corporate entity, digital provider, or software publisher (e.g. "OpenAI", "Google", "Microsoft")

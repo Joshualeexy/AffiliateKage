@@ -23,9 +23,9 @@ Buying Guide:
 
 Comparison:
 - Start with a brief overview of what is being compared and the main stakes of the debate.
-- Include an "Our Testing Methodology" or "How We Compared" section.
+- Include an "Our Evaluation Process" or "How We Researched & Compared" section (grounded in verified technical specs, build materials, user ergonomics, and verified buyer consensus).
 - Include a side-by-side specs table section.
-- Dedicate a section to each contender.
+- Dedicate a section to each contender (must be real, commercially available products with their real brand names).
 - Include a "Winner By Use Case" section.
 - End with an FAQ and a decisive final verdict (do not use the exact header "Conclusion").
 
@@ -51,11 +51,14 @@ Listicle:
 - End with an FAQ and a strong wrap-up (do not use the exact header "Conclusion").
 
 General rules:
-- Every outline must include an FAQ section with at least 5 questions.
-- Every outline must end with a definitive wrap-up/verdict section, but NEVER use the exact words "Conclusion", "Final Thoughts", or "Summary" as the heading. Be creative.
-- Structure the outline so the final article will be 1800-3000 words.
+- PRODUCT AUTHENTICITY & SEARCH INTENT: Every recommended product and comparison contender MUST be an actual, real-world commercial product manufactured by a recognized brand. NEVER invent fictional brand names (e.g., VentPro, EcoCover, SteelGuard). If the title mentions a budget or price point (e.g. 'Under $200'), EVERY recommended product MUST legitimately fit that price ceiling.
+- HONEST METHODOLOGY: Never invent fake laboratory procedures (e.g. smoke generators, medical trials, 100 drop tests, 1000-click aim drills). Keep the evaluation/trust section to 1 short section (not a repeated methodology essay) focused on verified specifications, engineering build, and owner consensus.
+- DISTINCT SCOPE PER SECTION: Each section's `key_points` must cover strictly unique facts, specs, or buyer scenarios. Never schedule the same core argument, learning curve, or tradeoff in more than one section.
+- Every outline must include an FAQ section with 5 brief, non-overlapping edge-case buyer questions (never repeat questions already directly answered by an earlier H2 section).
+- Every outline must end with a definitive wrap-up/verdict section, but NEVER use the exact words "Conclusion", "Final Thoughts", or "Summary" as the heading. Keep the verdict concise (1-2 paragraphs).
+- Structure the outline so the final article is a tight, high-signal 1100-1700 words (never pad thin topics).
 - Use H2 for major sections and H3 for subsections.
-- CRITICAL HEADING DISCIPLINE: Strictly limit the outline to 6-9 major H2 sections total. Every top-level section MUST be level 2 (H2). Do NOT create H3 subsections under every single section; use at most 1-2 H3 subsections only when strictly necessary.
+- CRITICAL HEADING DISCIPLINE: Strictly limit the outline to 5-7 major H2 sections total. Every top-level section MUST be level 2 (H2). Use H3 subsections ONLY when dividing distinct product reviews or sequential steps (at most 3 H3s total).
 
 Return ONLY valid JSON:
 

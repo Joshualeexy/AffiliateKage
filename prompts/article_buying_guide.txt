@@ -17,10 +17,10 @@ NON-NEGOTIABLE OUTPUT RULES:
 - Return ONLY one valid JSON object. Do not wrap it in Markdown fences.
 - The JSON object must contain exactly these keys: "title", "excerpt", "seo_title", "meta_description", "content".
 - The "content" value must be a complete Markdown article, not an outline, note, sample, or placeholder.
-- The article body must be 1800 to 3000 words.
-- Use at least 7 H2 sections using "##".
-- Include at least 3 H3 subsections using "###".
-- Include a FAQ section with at least 5 buyer questions and direct answers.
+- The article body must be a tight, high-signal 1200 to 1800 words. Never pad with repetitive explanations.
+- Use 5 to 7 focused H2 sections using "##".
+- Use "###" subsections ONLY when dividing distinct product reviews (do NOT add filler H3 subsections).
+- Include a concise FAQ section with 5 distinct, non-overlapping buyer edge-case questions and brief (2-3 sentence) direct answers.
 - Do not include images, image placeholders, or HTML in the article body. You MAY include relevant reference links, citations, and source links using standard Markdown link syntax where appropriate.
 - Do NOT add raw affiliate or Amazon links. Mention products, software, and services naturally by their proper names; the publishing pipeline will automatically inject verified links and product cards.
 - Format Markdown correctly: ALWAYS leave a blank empty line before and after all headings (H2, H3, etc).

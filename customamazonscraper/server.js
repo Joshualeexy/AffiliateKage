@@ -89,11 +89,21 @@ app.get('/api/search', async (req, res) => {
 
         const items = await page.evaluate((maxItems) => {
             const results = [];
-            const cards = document.querySelectorAll('[data-asin]');
+            let cards = document.querySelectorAll('[data-component-type="s-search-result"][data-asin]');
+            if (!cards.length) {
+                cards = document.querySelectorAll('[data-asin]');
+            }
 
             for (const card of cards) {
                 const asin = card.getAttribute('data-asin');
                 if (!asin || asin.length !== 10) continue;
+
+                // Skip Sponsored / AdHolder cards so we don't grab paid ads instead of the real product
+                if (card.classList.contains('AdHolder')) continue;
+                const sponsoredEl = card.querySelector(
+                    '.puis-sponsored-label-text, .s-label-popover-default, [data-component-type="sp-sponsored-result"]'
+                );
+                if (sponsoredEl && /sponsored/i.test(sponsoredEl.innerText || '')) continue;
 
                 const titleEl = card.querySelector('h2 a span, h2 span');
                 const title = titleEl ? titleEl.innerText.trim() : '';
@@ -243,13 +253,52 @@ app.get('/api/product/:asin', async (req, res) => {
 
             // Brand
             const brandEl = document.querySelector('#bylineInfo, .po-brand .a-span9 span');
-            const brand = brandEl ? brandEl.innerText.replace(/^Visit the\s+/i, '').replace(/\s+Store$/i, '').trim() : '';
+            const brand = brandEl
+                ? brandEl.innerText
+                    .replace(/^Visit the\s+/i, '')
+                    .replace(/^Brand:\s*/i, '')
+                    .replace(/\s+Store$/i, '')
+                    .trim()
+                : '';
 
             // Breadcrumbs
             const breadcrumbs = [];
             const crumbEls = document.querySelectorAll('#wayfinding-breadcrumbs_feature_div ul li a');
             for (const c of crumbEls) {
                 breadcrumbs.push(c.innerText.trim());
+            }
+
+            // Technical Specifications & Product Overview table
+            const specifications = {};
+            const cleanSpecText = (s) => (s || '').replace(/[\u200E\u200F\u202A-\u202E]/g, '').replace(/\s+/g, ' ').trim();
+
+            const specRows = document.querySelectorAll(
+                '#productDetails_techSpec_section_1 tr, #productDetails_techSpec_section_2 tr, #productDetails_detailBullets_sections1 tr, .po-row'
+            );
+            for (const row of specRows) {
+                const keyEl = row.querySelector('th, .po-label span, .prodDetSectionEntry');
+                const valEl = row.querySelector('td, .po-value span, .prodDetAttrValue');
+                if (keyEl && valEl) {
+                    const k = cleanSpecText(keyEl.innerText);
+                    const v = cleanSpecText(valEl.innerText);
+                    if (k && v && !/customer reviews|best sellers rank/i.test(k)) {
+                        specifications[k] = v;
+                    }
+                }
+            }
+
+            // Fallback detail bullets list (common on books, home goods, accessories)
+            const detailBullets = document.querySelectorAll('#detailBullets_feature_div li span.a-list-item');
+            for (const li of detailBullets) {
+                const raw = cleanSpecText(li.innerText);
+                const colonIdx = raw.indexOf(':');
+                if (colonIdx > 0 && colonIdx < 50) {
+                    const k = raw.slice(0, colonIdx).trim();
+                    const v = raw.slice(colonIdx + 1).trim();
+                    if (k && v && !specifications[k] && !/customer reviews|best sellers rank|asin/i.test(k)) {
+                        specifications[k] = v;
+                    }
+                }
             }
 
             return {
@@ -259,6 +308,7 @@ app.get('/api/product/:asin', async (req, res) => {
                 primaryImage,
                 features,
                 breadcrumbs,
+                specifications,
                 pricing: {
                     currentPrice: currentPrice ? { amount: currentPrice, currency: 'USD' } : null,
                 },

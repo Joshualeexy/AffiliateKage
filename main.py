@@ -27,6 +27,7 @@ from services.image_generator import ImageGenerator
 from services.comfy import ComfyClient
 from services.markdown import to_html
 from services.image_fetcher import ImageFetcher
+from services.product_researcher import ProductResearcher
 from services.terminal_ui import ui
 from services.scraper_service import scraper_service
 from config import OLLAMA_MODEL, IMAGE_PROVIDER, AMAZON_AFFILIATE_TAG
@@ -63,6 +64,7 @@ def run_pipeline(
     content_sanitizer: ContentSanitizer,
     internal_link_injector: InternalLinkInjector,
     affiliate_link_injector: AffiliateLinkInjector,
+    product_researcher: ProductResearcher = None,
 ) -> None:
     state = load_state() or {"stage": "start", "status": "running"}
 
@@ -139,13 +141,47 @@ def run_pipeline(
             results = [SearchResult(**r) for r in rd.get("results", [])]
             research_report = ResearchReport(query=rd["query"], results=results)
 
+        # 3.5 Pre-Write Product Grounding (real Amazon specs, prices, ASINs BEFORE outlining)
+        verified_products = state.get("verified_products")
+        price_ceiling = state.get("price_ceiling")
+        if state["stage"] in {"research_completed", "products_grounded"}:
+            if verified_products is None:
+                if product_researcher is None:
+                    product_researcher = ProductResearcher()
+                title_text = f"{topic.get('title', '')} {topic.get('primary_keyword', '')}"
+                price_ceiling = product_researcher.extract_price_ceiling(title_text)
+                try:
+                    verified_products = product_researcher.discover_products(
+                        topic,
+                        article_type=state.get("article_type", "buying_guide"),
+                        max_products=4,
+                    )
+                except Exception as e:
+                    print(f"Warning: Pre-write product grounding failed: {e}. Continuing with web research.")
+                    verified_products = []
+                state.update({
+                    "stage": "products_grounded",
+                    "verified_products": verified_products,
+                    "price_ceiling": price_ceiling,
+                })
+                save_state(state)
+
+        verified_products = state.get("verified_products") or []
+        price_ceiling = state.get("price_ceiling")
+
         # 4. Outline Generation
         outline = state.get("outline")
-        if state["stage"] in {"research_completed", "outline_generated"}:
+        if state["stage"] in {"products_grounded", "outline_generated"}:
             if not outline:
                 ui.start_step(3, "Building outline")
                 article_type_enum = ArticleType(state["article_type"])
-                outline = outline_generator.generate(topic, article_type_enum, research_report)
+                outline = outline_generator.generate(
+                    topic,
+                    article_type_enum,
+                    research_report,
+                    verified_products=verified_products,
+                    price_ceiling=price_ceiling,
+                )
                 ui.complete_step(3, "Building outline", "Structured outline synthesized")
                 state.update({"stage": "outline_generated", "outline": outline})
                 save_state(state)
@@ -156,7 +192,15 @@ def run_pipeline(
             if not article:
                 ui.start_step(4, "Writing article")
                 article_type_enum = ArticleType(state["article_type"])
-                article = article_generator.generate(topic, article_type_enum, outline, research_report)
+                article = article_generator.generate(
+                    topic,
+                    article_type_enum,
+                    outline,
+                    research_report,
+                    verified_products=verified_products,
+                    price_ceiling=price_ceiling,
+                    validation_feedback=state.get("validation_feedback", ""),
+                )
 
                 # Sanitize Article (code-only, instant)
                 article["content"] = content_sanitizer.sanitize(article["content"], article_type_enum)
@@ -174,7 +218,12 @@ def run_pipeline(
             print("Starting stage: Validate Article")
             article_type_enum = ArticleType(state["article_type"])
             ui.start_step(7, "Validating & sanitizing")
-            report = validator.validate(state["article"]["content"], article_type_enum)
+            report = validator.validate(
+                state["article"]["content"],
+                article_type_enum,
+                verified_products=verified_products,
+                topic=topic,
+            )
             if not report.passed:
                 print("Validation failed! Looping back to article generation.")
                 for issue in report.issues:
@@ -191,16 +240,18 @@ def run_pipeline(
                     )
                     return
 
-                # Reset state to generate article again
+                # Reset state to generate article again with explicit feedback
                 state["stage"] = "outline_generated"
                 state["article"] = None
                 state["validation_failures"] = failures
+                state["validation_feedback"] = report.to_feedback()
                 save_state(state)
                 return # Break out and let loop restart
             else:
                 ui.complete_step(7, "Validating & sanitizing", "Passed quality & compliance checks")
                 state["stage"] = "article_validated"
                 state["validation_failures"] = 0
+                state["validation_feedback"] = ""
                 save_state(state)
 
         # 7. Entity Extraction
@@ -221,9 +272,13 @@ def run_pipeline(
             ui.start_step(5, "Extracting products")
             try:
                 category = topic.get("category", "") if topic else ""
+                topic_title = topic.get("title", "") if topic else ""
                 product_data = ImageFetcher.fetch_product_data(
                     state.get("entities", []),
-                    max_items=10
+                    max_items=10,
+                    category=category,
+                    topic_context=topic_title,
+                    verified_products=verified_products,
                 )
                 product_images = {k: v.get("image", "") for k, v in product_data.items() if v.get("image")}
                 product_urls = {k: v.get("url", "") for k, v in product_data.items() if v.get("url")}
@@ -243,6 +298,7 @@ def run_pipeline(
                 state["article"]["content"],
                 state.get("entities", []),
                 category=category,
+                product_urls=state.get("product_urls", {}),
             )
             print("Completed stage: Enforce Smart Entity Links")
 
@@ -368,8 +424,12 @@ def main(clear_saved_state: bool = False):
         print("Clearing saved pipeline state before starting.")
         clear_state()
 
-    # Automatically start stealth scraper microservice on startup
-    scraper_service.start()
+    # Only launch local stealth scraper if official Amazon PA-API 5.0 keys are not configured
+    from services.amazon_paapi import AmazonPAAPIClient
+    if AmazonPAAPIClient().is_configured:
+        print("[Amazon] Official PA-API 5.0 keys detected — using PA-API (local scraper skipped).")
+    else:
+        scraper_service.start()
 
     try:
         api = ApiClient()
@@ -388,6 +448,7 @@ def main(clear_saved_state: bool = False):
         content_sanitizer = ContentSanitizer(affiliate_tag=AMAZON_AFFILIATE_TAG)
         internal_link_injector = InternalLinkInjector()
         affiliate_link_injector = AffiliateLinkInjector()
+        product_researcher = ProductResearcher()
 
         # Render stylish AFFILIATEKAGE WORKER status card
         ui.render_worker_card(
@@ -402,6 +463,7 @@ def main(clear_saved_state: bool = False):
                 api, image_generator, topic_generator, article_generator, image_prompt_generator,
                 classifier, researcher, outline_generator, validator, entity_extractor,
                 content_sanitizer, internal_link_injector, affiliate_link_injector,
+                product_researcher=product_researcher,
             )
 
             if STATE_PATH.exists():

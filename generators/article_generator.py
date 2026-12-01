@@ -3,9 +3,10 @@ import os
 import string
 import time
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 from services.ollama_client import OllamaClient, extract_json
 from services.prompt_loader import load_prompt
+from services.product_researcher import ProductResearcher
 from generators.classifier import ArticleType
 from research.base import ResearchReport
 
@@ -15,7 +16,16 @@ class ArticleGenerator:
         self.max_retries = max_retries
         self.client = OllamaClient(self.model_name)
 
-    def generate(self, topic: Dict[str, Any], article_type: ArticleType, outline: dict, research_report: ResearchReport = None) -> Dict[str, Any]:
+    def generate(
+        self,
+        topic: Dict[str, Any],
+        article_type: ArticleType,
+        outline: dict,
+        research_report: ResearchReport = None,
+        verified_products: Optional[List[Dict[str, Any]]] = None,
+        price_ceiling: Optional[float] = None,
+        validation_feedback: str = "",
+    ) -> Dict[str, Any]:
         
         # Load the specific prompt for this article type
         prompt_name = f"article_{article_type.value}"
@@ -25,20 +35,30 @@ class ArticleGenerator:
             # Fallback to a generic informational prompt if specific one is missing
             prompt_template = string.Template(load_prompt("article_informational"))
 
-        research_context = ""
+        context_blocks = []
+        if verified_products:
+            context_blocks.append(
+                ProductResearcher.format_for_prompt(verified_products, price_ceiling=price_ceiling)
+            )
+
         if research_report and research_report.results:
-            context_parts = []
-            total_len = 0
-            for idx, r in enumerate(research_report.results):
-                part = f"--- Source {idx+1}: {r.title} ({r.url}) ---\n{r.content}"
-                if total_len + len(part) > 4500:
-                    remaining = 4500 - total_len
-                    if remaining > 200:
-                        context_parts.append(part[:remaining] + "\n[Truncated...]")
-                    break
-                context_parts.append(part)
-                total_len += len(part)
-            research_context = "RESEARCH CONTEXT:\n" + "\n\n".join(context_parts)
+            source_parts = []
+            per_source_cap = 2500
+            for idx, r in enumerate(research_report.results[:3]):
+                body = (r.content or r.snippet or "").strip()
+                if len(body) > per_source_cap:
+                    body = body[:per_source_cap] + "\n[Truncated...]"
+                source_parts.append(f"--- Source {idx+1}: {r.title} ({r.url}) ---\n{body}")
+            if source_parts:
+                context_blocks.append("RESEARCH CONTEXT:\n" + "\n\n".join(source_parts))
+
+        if validation_feedback:
+            context_blocks.append(
+                "CRITICAL REVISION FEEDBACK (FIX ALL ISSUES BELOW FROM PREVIOUS DRAFT):\n"
+                + validation_feedback
+            )
+
+        research_context = "\n\n".join(context_blocks)
 
         outline_str = json.dumps(outline, indent=2)
 
@@ -58,7 +78,7 @@ class ArticleGenerator:
                 response = self.client.generate(
                     prompt=prompt,
                     format="json",
-                    options={"temperature": 0.6},
+                    options={"temperature": 0.35},
                 )
 
                 article = extract_json(response["response"])

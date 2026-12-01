@@ -17,23 +17,23 @@ NON-NEGOTIABLE OUTPUT RULES:
 - Return ONLY one valid JSON object. Do not wrap it in Markdown fences.
 - The JSON object must contain exactly these keys: "title", "excerpt", "seo_title", "meta_description", "content".
 - The "content" value must be a complete Markdown article, not an outline, note, sample, or placeholder.
-- The article body must be 1800 to 3000 words.
-- Use at least 7 H2 sections using "##".
-- Include at least 3 H3 subsections using "###".
-- Include a FAQ section with at least 5 buyer questions and direct answers.
+- The article body must be a tight, high-signal 1000 to 1600 words. Never pad with repetitive explanations.
+- Use 5 to 7 focused H2 sections using "##".
+- Use "###" subsections ONLY when dividing distinct products or specs (do NOT add filler H3 subsections that rehash the parent section).
+- Include a concise FAQ section with 5 distinct, non-overlapping buyer edge-case questions and brief (2-3 sentence) direct answers.
 - Do not include images, image placeholders, or HTML in the article body. You MAY include relevant reference links, citations, and source links using standard Markdown link syntax where appropriate.
 - Do NOT add raw affiliate or Amazon links. Mention products, software, and services naturally by their proper names; the publishing pipeline will automatically inject verified links and product cards.
 - Format Markdown correctly: ALWAYS leave a blank empty line before and after all headings (H2, H3, etc).
 - NEVER use bold text (e.g. **Heading**) for section titles. ALWAYS use proper Markdown heading syntax (## or ###) for all sections, including "Quick Picks", "At A Glance", and "Why You Should Trust Us".
 
 REVIEW STRUCTURE:
-- Open with a specific buying scenario, friction point, or verdict. Name the product or product class immediately.
-- Include an "At A Glance" section with rating, best for, avoid if, and one sentence verdict.
+- Open with a concise 1-paragraph buying scenario, friction point, or verdict. Name the product or product class immediately.
+- Include an "At A Glance" section as a compact bullet summary ONLY (Best For, Avoid If, One-Sentence Verdict — no extra prose paragraphs).
 - Include a "Key Specifications" section early on, formatted as a Markdown blockquote (using `>` prefix) or bullet list for clean rendering.
-- Include a "Why You Should Trust This Review" section that explains the evaluation lens without pretending to own lab data you do not have.
-- Cover design, setup, daily use, performance, features, flaws, price, and long-term value.
+- Include a brief 1-paragraph (2-3 sentences) "Why You Should Trust This Review" section explaining your evaluation lens honestly without claiming fake physical lab tests.
+- Cover design, setup, daily use, performance, flaws, and price cleanly — explain each tradeoff ONCE in its own dedicated section instead of repeating the core thesis across multiple sections.
 - Include clear pros and cons (use `✅` and `❌` for bullet highlights).
-- Include "Real-World Performance Testimonials" or "Professional Reviews" and format the quotes using Markdown blockquote syntax (`>`).
+- Include "Key Buyer Takeaways" or "Verified Owner Consensus" summarizing real tradeoffs from the research context, formatted with Markdown blockquote syntax (`>`) — NEVER invent fake quotes or fictional reviewer names.
 - Include "Who Should Buy It" and "Who Should Skip It".
 - Name a realistic alternative and explain when that alternative is better.
 - End with a decisive verdict. At the very end of the verdict section, include a "Final Rating" line using stars (e.g., `Final Rating: ⭐⭐⭐⭐☆ (4.5/5)`). Do not use the heading "Conclusion", "Summary", or "Final Thoughts".

@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 from pathlib import Path
 
 # crawl4ai tries to create ~/.crawl4ai at import time, which fails on
@@ -14,6 +15,33 @@ from .base import ResearchProvider, ResearchReport, SearchResult
 class Crawl4AiProvider(ResearchProvider):
     def __init__(self, config: dict = None):
         self.config = config or {}
+
+    @staticmethod
+    def _clean_markdown(raw: str) -> str:
+        """Strip nav menus, bare image/link clutter, and cookie boilerplate from crawled markdown."""
+        if not raw:
+            return ""
+        # Remove markdown images
+        text = re.sub(r'!\[[^\]]*\]\([^)]+\)', '', raw)
+        cleaned_lines = []
+        nav_noise = (
+            "skip to content", "skip to main", "cookie policy", "accept all cookies",
+            "privacy policy", "terms of service", "sign in", "log in", "subscribe",
+            "advertisement", "table of contents", "affiliate disclosure",
+        )
+        for line in text.splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            low = s.lower()
+            if any(n in low for n in nav_noise) and len(s) < 120:
+                continue
+            # Drop link-only nav items like "* [Home](https://...)"
+            stripped_links = re.sub(r'\[[^\]]*\]\([^)]+\)', '', s).strip(" *-|•>")
+            if not stripped_links and len(s) < 160:
+                continue
+            cleaned_lines.append(s)
+        return "\n".join(cleaned_lines)
 
     def search(self, query: str) -> ResearchReport:
         return asyncio.run(self._async_search(query))
@@ -39,7 +67,10 @@ class Crawl4AiProvider(ResearchProvider):
                             return None
                         try:
                             result = await crawler.arun(url=url)
-                            content = result.markdown if result and result.markdown else snippet
+                            raw_md = ""
+                            if result:
+                                raw_md = getattr(result, "fit_markdown", None) or getattr(result, "markdown", None) or ""
+                            content = self._clean_markdown(str(raw_md)) or snippet
                             if content.strip():
                                 return SearchResult(
                                     url=url,
