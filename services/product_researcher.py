@@ -86,6 +86,29 @@ class ProductResearcher:
         return None
 
     @staticmethod
+    def _looks_like_alphabet_soup_brand(title: str, brand: str = "") -> bool:
+        """Detect obvious Amazon drop-ship gibberish brands (e.g. YFXCVSL, SNSLXH, UKCSIS, rumlawn)."""
+        candidate = (brand or (title.split()[0] if title else "")).strip(" -|,:®™")
+        if not candidate or len(candidate) < 5:
+            return False
+        letters = re.sub(r"[^a-zA-Z]", "", candidate)
+        if len(letters) < 5:
+            return False
+        vowels = sum(1 for c in letters.lower() if c in "aeiouy")
+        # 5+ letters with 0-1 vowels and all-caps (e.g. SNSLXH, YFXCVSL, UKCSIS, QZLPX)
+        if candidate.isupper() and len(letters) >= 6 and vowels <= 1:
+            return True
+        # 4+ consecutive consonants inside a single brand token (e.g. SNSLXH, YFXCVSL)
+        if re.search(r"[bcdfghjklmnpqrstvwxz]{4,}", letters.lower()):
+            return True
+        return False
+
+    @staticmethod
+    def _is_power_or_charger_topic(text: str) -> bool:
+        t = (text or "").lower()
+        return any(k in t for k in ("charger", "power bank", "powerbank", "gan ", "ups", "power supply", "psu", "surge protector"))
+
+    @staticmethod
     def is_physical_topic(topic: Dict[str, Any]) -> bool:
         """Return False for purely digital/software topics that shouldn't be grounded on Amazon."""
         category = (topic.get("category") or "").strip().lower()
@@ -364,6 +387,8 @@ class ProductResearcher:
                 # Penalize brand-new / zero-review listings so unproven drop-ship brands don't dominate
                 trust_bonus = -15.0
             quality_bonus = (rating * 4.0) + trust_bonus + (2.0 if price_amount else 0.0)
+            if self._looks_like_alphabet_soup_brand(title):
+                quality_bonus -= 22.0
             score = rank_bonus + overlap_bonus + quality_bonus
             # For single-product reviews, strongly anchor the #1 matching listing
             if article_type == "review" and rank_idx == 0:
@@ -436,39 +461,43 @@ class ProductResearcher:
         print(f"[ProductResearcher] Grounded {len(verified)} verified Amazon products for '{query}'")
         return verified
 
-    @staticmethod
+    @classmethod
     def format_for_prompt(
+        cls,
         verified_products: List[Dict[str, Any]],
         price_ceiling: Optional[float] = None,
     ) -> str:
-        """Render verified products as a strict, structured fact sheet for LLM prompts."""
+        """Render verified products as a clean editorial brief for LLM prompts (no meta-echo triggers)."""
         if not verified_products:
             return ""
 
+        combined_names = " ".join((p.get("name") or "") + " " + " ".join(p.get("breadcrumbs") or []) for p in verified_products)
+        is_power_cat = cls._is_power_or_charger_topic(combined_names)
+
         lines = [
-            "VERIFIED PRODUCT FACT SHEETS (LIVE AMAZON CATALOG DATA - GROUND TRUTH):",
-            "STRICT GROUNDING & EDITORIAL RULES:",
-            "- You MUST ONLY recommend, review, and compare products from the VERIFIED_PRODUCTS list below.",
-            "- Use each product's short 'Name' cleanly in headings, tables, and prose — NEVER paste long keyword-stuffed Amazon listing titles.",
-            "- ONLY cite technical specs (size, weight, ports, battery, wattage, refresh rate, materials, warranty, compatibility) that are explicitly stated below or in RESEARCH CONTEXT.",
-            "- If a specification is NOT listed below, DO NOT GUESS IT. Omit that row/bullet or write 'Not specified by manufacturer'.",
-            "- AMAZON ASSOCIATES COMPLIANCE: NEVER print exact static prices with cents (e.g., '$33.56') or exact review counts (e.g., '14,637 reviews'). Use natural price tiers/ranges (e.g., 'under $40', 'mid-range around $100') and approximate buyer consensus ('thousands of verified buyer reviews').",
-            "- NEVER mention 'feature bullets', 'fact sheets', 'Amazon catalog data', or meta-instructions in your reader-facing prose. Write like a human editorial reviewer.",
-            "- SAFETY & MARKETING SKEPTICISM: Never make blanket safety claims like 'All listed models are UL certified' unless each model explicitly states UL/ETL certification. For multi-port chargers or power banks, always distinguish total combined wattage from single-port max wattage.",
-            "- NEVER invent model numbers, 'Gen 2/3' suffixes, fake batteries, or fake ports.",
+            "GROUNDED PRODUCTS TO REVIEW:",
+            "EDITORIAL RULES:",
+            "- Only recommend and review products from the list below, using each product's exact short Name.",
+            "- Give EACH product its own dedicated ### heading (never combine two products under one ### heading).",
+            "- Only cite specs explicitly listed below or in the research notes. If a spec is missing, omit it rather than guessing.",
+            "- Use natural price ranges (e.g., under $40, around $100) and broad owner feedback instead of exact cents or exact review counts.",
+            "- Write naturally for human shoppers — never mention internal prompts, data sources, or evaluation rules in your prose or excerpt.",
+            "- Only mention safety certifications that actually apply to this product type and appear in the specs below.",
         ]
+        if is_power_cat:
+            lines.append("- For multi-port chargers/power banks, distinguish total combined wattage from single-port max output.")
         if price_ceiling is not None:
             lines.append(
-                f"- BUDGET CONSTRAINT: This article targets products under ${price_ceiling:g}. All verified products below were filtered to fit this budget."
+                f"- Budget target: under ${price_ceiling:g}. All listed products fit this budget."
             )
         lines.append("")
 
         for idx, p in enumerate(verified_products, 1):
             if p.get("price_usd") is not None:
                 rounded = int(round(p["price_usd"] / 5.0) * 5) or int(round(p["price_usd"]))
-                price_str = f"Approx. ~${rounded} tier (do NOT quote exact cents)"
+                price_str = f"around ${rounded}"
             else:
-                price_str = "Check current price on Amazon"
+                price_str = "varies on Amazon"
             if p.get("rating"):
                 rc = p.get("review_count") or 0
                 vol = "thousands of" if rc >= 2000 else ("hundreds of" if rc >= 200 else "verified")

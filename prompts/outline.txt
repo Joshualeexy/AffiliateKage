@@ -58,7 +58,7 @@ General rules:
 - Every outline must end with a definitive wrap-up/verdict section, but NEVER use the exact words "Conclusion", "Final Thoughts", or "Summary" as the heading. Keep the verdict concise (1-2 paragraphs).
 - Structure the outline so the final article is a tight, high-signal 1100-1700 words (never pad thin topics).
 - Use H2 for major sections and H3 for subsections.
-- CRITICAL HEADING DISCIPLINE: Strictly limit the outline to 5-7 major H2 sections total. Every top-level section MUST be level 2 (H2). Use H3 subsections ONLY when dividing distinct product reviews or sequential steps (at most 3 H3s total).
+- CRITICAL HEADING DISCIPLINE: Strictly limit the outline to 5-7 major H2 sections total. Every top-level section MUST be level 2 (H2). When reviewing verified products, give EACH product its own dedicated H3 subsection titled with its exact short Name (up to 4-5 product H3s total; NEVER merge two products into a single H3 like "Brand A & Brand B").
 
 Return ONLY valid JSON:
 

@@ -1,8 +1,11 @@
+import os
 import requests
 import json
 import re
+from dotenv import load_dotenv
 
-headers = {"Authorization": "Bearer 9|PEpIYLDgH3IKg2dreEF57deVGYpoBxOjC1vaWBhY67ba8404"}
+load_dotenv()
+headers = {"Authorization": f"Bearer {os.getenv('API_TOKEN', '')}"}
 
 for post_id in [1088, 1087, 1086, 1085, 1084, 1083]:
     r = requests.get(f"https://api.ejiroinspire.com/api/admin/posts/{post_id}", headers=headers, timeout=10)

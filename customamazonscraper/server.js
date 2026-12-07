@@ -130,12 +130,22 @@ app.get('/api/search', async (req, res) => {
                     if (rMatch) rating = parseFloat(rMatch[1]);
                 }
 
-                // Reviews count
-                const reviewsEl = card.querySelector('span[aria-label*="ratings"], a[href*="customerReviews"] span');
+                // Reviews count (handles compact K/M notation like "12.5K" -> 12500)
+                const reviewsEl = card.querySelector(
+                    'span[aria-label*="ratings"], a[href*="customerReviews"] span, span.s-underline-text'
+                );
                 let reviewCount = null;
                 if (reviewsEl) {
-                    const countStr = reviewsEl.innerText.replace(/[^\d]/g, '');
-                    if (countStr) reviewCount = parseInt(countStr, 10);
+                    const rawRev = (reviewsEl.getAttribute('aria-label') || reviewsEl.innerText || '').trim();
+                    const kmMatch = rawRev.match(/([\d,.]+)\s*([kKmM])\b/);
+                    if (kmMatch) {
+                        const num = parseFloat(kmMatch[1].replace(/,/g, ''));
+                        const mult = kmMatch[2].toLowerCase() === 'm' ? 1_000_000 : 1_000;
+                        if (!isNaN(num)) reviewCount = Math.round(num * mult);
+                    } else {
+                        const numMatch = rawRev.replace(/,/g, '').match(/\b(\d+)\b/);
+                        if (numMatch) reviewCount = parseInt(numMatch[1], 10);
+                    }
                 }
 
                 const isPrime = !!card.querySelector('i.a-icon-prime');

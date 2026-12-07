@@ -1,8 +1,11 @@
+import os
 import requests
 import json
 import re
+from dotenv import load_dotenv
 
-headers = {"Authorization": "Bearer 9|PEpIYLDgH3IKg2dreEF57deVGYpoBxOjC1vaWBhY67ba8404"}
+load_dotenv()
+headers = {"Authorization": f"Bearer {os.getenv('API_TOKEN', '')}"}
 r = requests.get("https://api.ejiroinspire.com/api/admin/posts/1088", headers=headers, timeout=10)
 post = r.json()
 if "data" in post:

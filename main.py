@@ -213,7 +213,7 @@ def run_pipeline(
                 state.update({"stage": "article_generated", "article": article})
                 save_state(state)
 
-        # 6. Article Validation
+        # 6. Article Validation (with single-pass surgical repair for factual issues)
         if state["stage"] == "article_generated":
             print("Starting stage: Validate Article")
             article_type_enum = ArticleType(state["article_type"])
@@ -223,30 +223,53 @@ def run_pipeline(
                 article_type_enum,
                 verified_products=verified_products,
                 topic=topic,
+                excerpt=state["article"].get("excerpt", ""),
             )
             if not report.passed:
-                print("Validation failed! Looping back to article generation.")
                 for issue in report.issues:
                     print(f"[{issue.severity.upper()}] {issue.check}: {issue.message}")
 
-                failures = int(state.get("validation_failures", 0)) + 1
-                if failures >= MAX_VALIDATION_RETRIES:
-                    state["status"] = "failed"
-                    state["validation_failures"] = failures
-                    save_state(state)
-                    print(
-                        f"Article validation failed {failures} times. "
-                        "Saved state for inspection."
-                    )
-                    return
+                error_checks = {i.check for i in report.issues if i.severity == "error"}
+                structural_checks = {"content_present", "word_count", "markdown_structure"}
 
-                # Reset state to generate article again with explicit feedback
-                state["stage"] = "outline_generated"
-                state["article"] = None
-                state["validation_failures"] = failures
-                state["validation_feedback"] = report.to_feedback()
-                save_state(state)
-                return # Break out and let loop restart
+                # If structure is intact and only factual/credibility issues were flagged,
+                # do ONE surgical in-place repair pass instead of throwing away the whole draft!
+                if error_checks and not (error_checks & structural_checks):
+                    print("Applying single-pass surgical repair (no full regeneration loop)...")
+                    state["article"] = validator.repair(
+                        state["article"],
+                        report,
+                        verified_products=verified_products,
+                        topic=topic,
+                    )
+                    state["article"]["content"] = content_sanitizer.sanitize(
+                        state["article"]["content"], article_type_enum
+                    )
+                    ui.complete_step(7, "Validating & sanitizing", "Fact-checked & surgically repaired")
+                    state["stage"] = "article_validated"
+                    state["validation_failures"] = 0
+                    state["validation_feedback"] = ""
+                    save_state(state)
+                else:
+                    print("Structural validation failed! Looping back to article generation.")
+                    failures = int(state.get("validation_failures", 0)) + 1
+                    if failures >= MAX_VALIDATION_RETRIES:
+                        state["status"] = "failed"
+                        state["validation_failures"] = failures
+                        save_state(state)
+                        print(
+                            f"Article validation failed {failures} times. "
+                            "Saved state for inspection."
+                        )
+                        return
+
+                    # Reset state to generate article again with explicit feedback
+                    state["stage"] = "outline_generated"
+                    state["article"] = None
+                    state["validation_failures"] = failures
+                    state["validation_feedback"] = report.to_feedback()
+                    save_state(state)
+                    return # Break out and let loop restart
             else:
                 ui.complete_step(7, "Validating & sanitizing", "Passed quality & compliance checks")
                 state["stage"] = "article_validated"

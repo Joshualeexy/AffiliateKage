@@ -411,17 +411,17 @@ class ContentSanitizer:
             if in_non_card_section:
                 continue
 
-            # Detect H2 or H3 product headings (never inject under FAQ-style question headings ending in '?')
-            if (stripped.startswith('### ') or stripped.startswith('## ')) and not stripped.endswith('?'):
+            # Detect H3 product headings (only inject cards under H3 product sections, NEVER under H2 Introduction/Overview/Quick Picks)
+            if stripped.startswith('### ') and not stripped.endswith('?'):
                 heading_lower = stripped.lower()
                 generic_section_keywords = [
-                    "faq", "frequently", "verdict", "mistake", "why trust", 
-                    "how we test", "how we choose", "how we compared", "evaluation process",
-                    "author", "disclosure", "performance", "charging", "capabilities", 
-                    "design", "build quality", "value", "price", "portability", 
-                    "who should buy", "who should skip", "buying guide", "overview", 
-                    "criteria", "methodology", "speed", "testing", "battery life", 
-                    "key features", "pros and cons", "summary", "takeaway"
+                    "faq", "frequently", "verdict", "mistake", "why trust", "introduction",
+                    "quick picks", "at a glance", "how we test", "how we choose", "how we chose",
+                    "how we compared", "evaluation process", "author", "disclosure", "performance",
+                    "charging", "capabilities", "design", "build quality", "value", "price",
+                    "portability", "who should buy", "who should skip", "buying guide", "overview",
+                    "criteria", "methodology", "speed", "testing", "battery life",
+                    "key features", "pros and cons", "summary", "takeaway", "winner by use case"
                 ]
                 if any(k in heading_lower for k in generic_section_keywords):
                     continue
